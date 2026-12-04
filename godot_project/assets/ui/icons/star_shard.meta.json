@@ -1,0 +1,20 @@
+{
+  "file": "/home/slalglel/game/projects/sword-x-staff/godot_project/assets/ui/icons/star_shard.png",
+  "name": "star_shard",
+  "x": 28,
+  "y": 8,
+  "w": 198,
+  "h": 239,
+  "orig_w": 256,
+  "orig_h": 256,
+  "pivot_x": 99.0,
+  "pivot_y": 119.5,
+  "crop_offset": [
+    0,
+    0
+  ],
+  "crop_size": [
+    256,
+    256
+  ]
+}

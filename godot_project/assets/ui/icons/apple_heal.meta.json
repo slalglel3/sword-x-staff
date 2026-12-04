@@ -1,0 +1,20 @@
+{
+  "file": "/home/slalglel/game/projects/sword-x-staff/godot_project/assets/ui/icons/apple_heal.png",
+  "name": "apple_heal",
+  "x": 16,
+  "y": 18,
+  "w": 220,
+  "h": 223,
+  "orig_w": 256,
+  "orig_h": 256,
+  "pivot_x": 110.0,
+  "pivot_y": 111.5,
+  "crop_offset": [
+    0,
+    0
+  ],
+  "crop_size": [
+    256,
+    256
+  ]
+}

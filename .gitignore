@@ -1,0 +1,6 @@
+node_modules/
+dist/
+raw_assets/
+godot_project/.godot/
+*.avi
+*.log

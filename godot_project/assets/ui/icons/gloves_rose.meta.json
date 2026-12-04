@@ -1,0 +1,20 @@
+{
+  "file": "/home/slalglel/game/projects/sword-x-staff/godot_project/assets/ui/icons/gloves_rose.png",
+  "name": "gloves_rose",
+  "x": 30,
+  "y": 22,
+  "w": 196,
+  "h": 212,
+  "orig_w": 256,
+  "orig_h": 256,
+  "pivot_x": 98.0,
+  "pivot_y": 106.0,
+  "crop_offset": [
+    0,
+    0
+  ],
+  "crop_size": [
+    256,
+    256
+  ]
+}

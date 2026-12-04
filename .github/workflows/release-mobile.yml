@@ -1,0 +1,143 @@
+name: Build Mobile Web & Android APK Release
+
+on:
+  push:
+    branches: [ main ]
+    tags: [ 'v*' ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: "pages-and-release-${{ github.ref }}"
+  cancel-in-progress: false
+
+jobs:
+  build-and-publish:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
+      - name: Cache & Install Godot 4.7.2 + Export Templates
+        id: godot
+        run: |
+          mkdir -p "$HOME/.local/bin" "$HOME/.local/share/godot/export_templates" "$HOME/.config/godot"
+          if [ ! -f "$HOME/.local/bin/godot4" ]; then
+            curl -fsSL -o /tmp/godot.zip "https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_linux.x86_64.zip"
+            unzip -q /tmp/godot.zip -d /tmp/godot_bin
+            mv /tmp/godot_bin/Godot_v4.7.2-stable_linux.x86_64 "$HOME/.local/bin/godot4"
+            chmod +x "$HOME/.local/bin/godot4"
+          fi
+          if [ ! -d "$HOME/.local/share/godot/export_templates/4.7.2.stable" ]; then
+            curl -fsSL -o /tmp/templates.tpz "https://github.com/godotengine/godot-builds/releases/download/4.7.2-stable/Godot_v4.7.2-stable_export_templates.tpz"
+            unzip -q /tmp/templates.tpz -d /tmp/godot_tpl
+            mv /tmp/godot_tpl/templates "$HOME/.local/share/godot/export_templates/4.7.2.stable"
+          fi
+          echo "$HOME/.local/bin" >> $GITHUB_PATH
+
+      - name: Configure Godot Android SDK & Keystore Settings
+        run: |
+          ANDROID_SDK="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          JAVA_DIR="${JAVA_HOME}"
+          cat > "$HOME/.config/godot/editor_settings-4.7.tres" << EOF
+          [gd_resource type="EditorSettings" format=3]
+
+          [resource]
+          export/android/java_sdk_path = "$JAVA_DIR"
+          export/android/android_sdk_path = "$ANDROID_SDK"
+          export/android/debug_keystore = "$GITHUB_WORKSPACE/keystore/sword-x-staff.keystore"
+          export/android/debug_keystore_user = "swordxstaff"
+          export/android/debug_keystore_pass = "swordxstaff2026"
+          EOF
+
+      - name: Import Godot Assets & Run Headless Tests
+        run: |
+          godot4 --headless --path godot_project --import --quit
+          godot4 --headless --path godot_project --import --quit
+          godot4 --headless --path godot_project -s res://scripts/test_headless.gd
+
+      - name: Export HTML5 WebGL2 Mobile Build
+        run: |
+          mkdir -p dist/web release-assets
+          godot4 --headless --path godot_project --export-release "Web" "$GITHUB_WORKSPACE/dist/web/index.html"
+          test -f dist/web/index.html
+          test -f dist/web/index.wasm
+          test -f dist/web/index.pck
+          (cd dist/web && zip -r "$GITHUB_WORKSPACE/release-assets/sword-x-staff-web-mobile.zip" .)
+
+      - name: Export & Verify Signed Android APK
+        run: |
+          mkdir -p dist/android release-assets
+          godot4 --headless --path godot_project --export-release "Android" "$GITHUB_WORKSPACE/dist/android/sword-x-staff.apk"
+          APKSIGNER=$(find "${ANDROID_HOME:-/usr/local/lib/android/sdk}/build-tools" -name apksigner | sort -V | tail -n 1)
+          $APKSIGNER sign \
+            --ks "$GITHUB_WORKSPACE/keystore/sword-x-staff.keystore" \
+            --ks-pass pass:swordxstaff2026 \
+            --key-pass pass:swordxstaff2026 \
+            --ks-key-alias swordxstaff \
+            --min-sdk-version 24 \
+            "$GITHUB_WORKSPACE/dist/android/sword-x-staff.apk"
+          $APKSIGNER verify --verbose "$GITHUB_WORKSPACE/dist/android/sword-x-staff.apk"
+          cp "$GITHUB_WORKSPACE/dist/android/sword-x-staff.apk" "$GITHUB_WORKSPACE/release-assets/sword-x-staff-android.apk"
+
+      - name: Setup & Deploy GitHub Pages
+        uses: actions/configure-pages@v5
+      - name: Upload Pages Artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist/web
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
+
+      - name: Determine Release Tag
+        id: tag_info
+        run: |
+          if [[ "${GITHUB_REF}" == refs/tags/* ]]; then
+            echo "tag=${GITHUB_REF_NAME}" >> $GITHUB_OUTPUT
+          else
+            VERSION=$(node -p "require('./package.json').version")
+            echo "tag=v${VERSION}" >> $GITHUB_OUTPUT
+          fi
+
+      - name: Publish GitHub Release (APK + Mobile Web Bundle)
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.tag_info.outputs.tag }}
+          name: "칸스틴 연대기: 소드 x 스탭 ${{ steps.tag_info.outputs.tag }}"
+          body: |
+            ## ⚔️ 칸스틴 연대기: 소드 x 스탭 (Kanstin Chronicles: Sword x Staff)
+
+            심리스(Seamless) 3D 오픈월드 기반 실시간 액션 RPG! (모바일 브라우저 & 안드로이드 APK 지원)
+
+            ### 📱 모바일에서 플레이하는 2가지 방법
+            1. **브라우저에서 즉시 플레이 (설치 불필요 / Android·iOS·PC 공용)**:
+               - GitHub Pages: https://slalglel3.github.io/sword-x-staff/
+            2. **안드로이드 APK 직접 설치**:
+               - 아래 첨부 파일 `sword-x-staff-android.apk` 다운로드 후 설치
+
+            ### ✨ 주요 특징
+            - **심리스 오픈월드**: 맵 간 점프 없이 5개 지역(여명의 숲 입구, 햇살 슬라임 초원, 수정 영혼의 숲, 고대 성소 유적, 고대 룬 결계 투기장)을 자유롭게 탐험
+            - **실시간 3D 장비 교체**: 배낭에서 무기(배틀액스·진홍/아즈라이트/황금 스탭·성좌의 룬 블레이드) 및 날개 장착 시 3D 모델 즉시 변경 + 황금 빛기둥 연출
+            - **보스 레이드 & 스킬**: 화염탄, 추적탄, 태양륜 컷인 궁극기, 거미군주 보스 전조(시안 부채꼴·4갈래 광선·보라색 암흑 번개 기둥) 및 42오브 루팅 분수
+          draft: false
+          prerelease: false
+          files: |
+            release-assets/sword-x-staff-android.apk
+            release-assets/sword-x-staff-web-mobile.zip
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

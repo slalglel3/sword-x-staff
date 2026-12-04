@@ -1,0 +1,22 @@
+{
+  "name": "sword-x-staff",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Seamless 3D Open-World Action RPG inspired by Sword x Staff, powered by Godot 4.7, Blender 4.5, concept-asset-studio, and diablo-109b-engine.",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "bridge": "tsx src/server.ts",
+    "preview:web": "python3 -m http.server 4175 --directory dist/web"
+  },
+  "dependencies": {
+    "diablo-109b-engine": "file:/home/slalglel/rpg-engine"
+  },
+  "devDependencies": {
+    "@types/node": "^22.15.0",
+    "tsx": "^4.19.4",
+    "typescript": "^5.7.2",
+    "vitest": "^2.1.8"
+  }
+}
