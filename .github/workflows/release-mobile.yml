@@ -12,15 +12,12 @@ permissions:
   id-token: write
 
 concurrency:
-  group: "pages-and-release-${{ github.ref }}"
+  group: "mobile-build-${{ github.ref }}"
   cancel-in-progress: false
 
 jobs:
-  build-and-publish:
+  build:
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v4
@@ -32,7 +29,6 @@ jobs:
           distribution: 'temurin'
 
       - name: Cache & Install Godot 4.7.2 + Export Templates
-        id: godot
         run: |
           mkdir -p "$HOME/.local/bin" "$HOME/.local/share/godot/export_templates" "$HOME/.config/godot"
           if [ ! -f "$HOME/.local/bin/godot4" ]; then
@@ -93,32 +89,47 @@ jobs:
           $APKSIGNER verify --verbose "$GITHUB_WORKSPACE/dist/android/sword-x-staff.apk"
           cp "$GITHUB_WORKSPACE/dist/android/sword-x-staff.apk" "$GITHUB_WORKSPACE/release-assets/sword-x-staff-android.apk"
 
-      - name: Setup & Deploy GitHub Pages
-        uses: actions/configure-pages@v5
-      - name: Upload Pages Artifact
+      - name: Upload Web Pages Artifact
+        if: github.ref == 'refs/heads/main'
         uses: actions/upload-pages-artifact@v3
         with:
           path: dist/web
+
+      - name: Upload Release Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-assets
+          path: release-assets/*
+          retention-days: 14
+
+  deploy-pages:
+    needs: build
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
 
-      - name: Determine Release Tag
-        id: tag_info
-        run: |
-          if [[ "${GITHUB_REF}" == refs/tags/* ]]; then
-            echo "tag=${GITHUB_REF_NAME}" >> $GITHUB_OUTPUT
-          else
-            VERSION=$(node -p "require('./package.json').version")
-            echo "tag=v${VERSION}" >> $GITHUB_OUTPUT
-          fi
+  publish-release:
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download Release Artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: release-assets
+          path: release-assets
 
       - name: Publish GitHub Release (APK + Mobile Web Bundle)
-        if: startsWith(github.ref, 'refs/tags/')
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ steps.tag_info.outputs.tag }}
-          name: "칸스틴 연대기: 소드 x 스탭 ${{ steps.tag_info.outputs.tag }}"
+          tag_name: ${{ github.ref_name }}
+          name: "칸스틴 연대기: 소드 x 스탭 ${{ github.ref_name }}"
           body: |
             ## ⚔️ 칸스틴 연대기: 소드 x 스탭 (Kanstin Chronicles: Sword x Staff)
 
