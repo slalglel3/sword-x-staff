@@ -48,6 +48,8 @@ jobs:
         run: |
           ANDROID_SDK="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
           JAVA_DIR="${JAVA_HOME}"
+          echo "Using ANDROID_SDK=$ANDROID_SDK JAVA_DIR=$JAVA_DIR"
+          ls -la "$ANDROID_SDK/platform-tools/adb" "$ANDROID_SDK/build-tools"
           cat > "$HOME/.config/godot/editor_settings-4.7.tres" << EOF
           [gd_resource type="EditorSettings" format=3]
 
@@ -58,6 +60,7 @@ jobs:
           export/android/debug_keystore_user = "swordxstaff"
           export/android/debug_keystore_pass = "swordxstaff2026"
           EOF
+          sed -i "s|\.\./keystore/sword-x-staff\.keystore|$GITHUB_WORKSPACE/keystore/sword-x-staff.keystore|g" godot_project/export_presets.cfg
 
       - name: Import Godot Assets & Run Headless Tests
         run: |
