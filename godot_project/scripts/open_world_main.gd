@@ -47,10 +47,10 @@ func _ready() -> void:
 	# Equip starter gear silently on spawn
 	var starter_w := state.get_item(state.get_equipped_weapon_id())
 	if not starter_w.is_empty():
-		hero.equip_weapon_glb(str(starter_w.get("model", "")), false)
+		hero.equip_weapon_sprite(str(starter_w.get("sprite", starter_w.get("model", ""))), false)
 	var starter_wg := state.get_item(state.get_equipped_wing_id())
 	if not starter_wg.is_empty():
-		hero.equip_wing_glb(str(starter_wg.get("model", "")), false)
+		hero.equip_wing_sprite(str(starter_wg.get("sprite", starter_wg.get("model", ""))), false)
 
 	_snap_camera()
 
@@ -98,7 +98,7 @@ func _setup_environment() -> void:
 	add_child(dir_light)
 
 	camera = Camera3D.new()
-	camera.fov = 44.0
+	camera.fov = 33.0
 	camera.near = 0.2
 	camera.far = 220.0
 	add_child(camera)
@@ -159,12 +159,12 @@ func _connect_signals() -> void:
 
 
 func _on_item_equipped(slot_name: String, _item_id: String, data: Dictionary) -> void:
-	var model_path := str(data.get("model", ""))
+	var res_path := str(data.get("sprite", data.get("model", "")))
 	if slot_name == "weapon":
-		hero.equip_weapon_glb(model_path, true)
+		hero.equip_weapon_sprite(res_path, true)
 		_play_cue("equip")
 	elif slot_name == "wing":
-		hero.equip_wing_glb(model_path, true)
+		hero.equip_wing_sprite(res_path, true)
 		_play_cue("equip")
 
 
@@ -341,15 +341,16 @@ func _update_camera(delta: float) -> void:
 
 	var target_cam_pos: Vector3
 	var target_look: Vector3
-	if hud.is_backpack_open():
-		# Close-up gear showcase framing: hero faces camera (+Z) cleanly in upper 50%
-		target_cam_pos = hero.position + Vector3(0.0, 2.25, 4.9)
-		target_look = hero.position + Vector3(0.0, 0.28, 0.0)
-		hero.rotation.y = PI - 0.28
+	var showcase := hud.is_backpack_open()
+	hero.set_showcase_mode(showcase)
+	if showcase:
+		# Close-up 2.5D showcase framing: hero cleanly centered above Backpack sheet
+		target_cam_pos = hero.position + Vector3(0.0, 2.15, 7.8)
+		target_look = hero.position + Vector3(0.0, -0.10, 0.0)
 	else:
-		# Elevated 3/4 open-world action RPG camera showing forest vista & trail ahead
-		target_cam_pos = hero.position + Vector3(0.0, 10.4, 13.4)
-		target_look = hero.position + Vector3(0.0, 1.4, -6.4)
+		# Crisp 2.5D quarter-view telephoto framing
+		target_cam_pos = hero.position + Vector3(0.0, 14.2, 17.5)
+		target_look = hero.position + Vector3(0.0, 1.1, -4.5)
 
 	_cam_pos_smooth = _cam_pos_smooth.lerp(target_cam_pos, clampf(delta * 5.8, 0.0, 1.0))
 	_cam_look_smooth = _cam_look_smooth.lerp(target_look, clampf(delta * 6.8, 0.0, 1.0))
@@ -358,8 +359,8 @@ func _update_camera(delta: float) -> void:
 
 
 func _snap_camera() -> void:
-	_cam_pos_smooth = hero.position + Vector3(0.0, 12.2, 11.4)
-	_cam_look_smooth = hero.position + Vector3(0.0, 0.9, -4.2)
+	_cam_pos_smooth = hero.position + Vector3(0.0, 14.2, 17.5)
+	_cam_look_smooth = hero.position + Vector3(0.0, 1.1, -4.5)
 	camera.position = _cam_pos_smooth
 	camera.look_at(_cam_look_smooth, Vector3.UP)
 
@@ -398,14 +399,15 @@ func _init_verify_phase(phase: String) -> void:
 	_verify_step = 0
 	if phase == "gear":
 		hero.position = Vector3(0.0, world_map.get_height(0.0, 18.0), 18.0)
+		hero.set_showcase_mode(true)
 		hud.set_backpack_open(true)
-		_cam_pos_smooth = hero.position + Vector3(0.0, 2.35, 5.2)
-		_cam_look_smooth = hero.position + Vector3(0.0, 0.15, 0.0)
+		_cam_pos_smooth = hero.position + Vector3(0.0, 2.15, 7.8)
+		_cam_look_smooth = hero.position + Vector3(0.0, -0.10, 0.0)
 	elif phase == "slime":
 		state.use_or_equip_backpack_index(0) # equip Crimson Staff
 		state.use_or_equip_backpack_index(1) # equip Demon Wings
 		for c in hero.get_children():
-			if c.name.begins_with("UpgradeBurst"):
+			if c.is_in_group("upgrade_burst"):
 				hero.remove_child(c)
 				c.free()
 		hud.show_toast("")
@@ -415,7 +417,7 @@ func _init_verify_phase(phase: String) -> void:
 		state.use_or_equip_backpack_index(0) # equip Crimson Staff
 		state.use_or_equip_backpack_index(1) # equip Demon Wings
 		for c in hero.get_children():
-			if c.name.begins_with("UpgradeBurst"):
+			if c.is_in_group("upgrade_burst"):
 				hero.remove_child(c)
 				c.free()
 		hud.show_toast("")

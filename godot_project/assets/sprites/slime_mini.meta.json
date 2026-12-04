@@ -1,0 +1,20 @@
+{
+  "file": "/home/slalglel/game/projects/sword-x-staff/godot_project/assets/sprites/slime_mini.png",
+  "name": "slime_mini",
+  "x": 131,
+  "y": 134,
+  "w": 250,
+  "h": 251,
+  "orig_w": 512,
+  "orig_h": 512,
+  "pivot_x": 125.0,
+  "pivot_y": 125.5,
+  "crop_offset": [
+    0,
+    0
+  ],
+  "crop_size": [
+    512,
+    512
+  ]
+}

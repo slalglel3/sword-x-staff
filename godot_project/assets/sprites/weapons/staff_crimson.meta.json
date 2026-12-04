@@ -1,0 +1,20 @@
+{
+  "file": "/home/slalglel/game/projects/sword-x-staff/godot_project/assets/sprites/weapons/staff_crimson.png",
+  "name": "staff_crimson",
+  "x": 102,
+  "y": 18,
+  "w": 140,
+  "h": 354,
+  "orig_w": 344,
+  "orig_h": 384,
+  "pivot_x": 70.0,
+  "pivot_y": 177.0,
+  "crop_offset": [
+    0,
+    0
+  ],
+  "crop_size": [
+    344,
+    384
+  ]
+}

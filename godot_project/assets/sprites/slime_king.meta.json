@@ -1,0 +1,20 @@
+{
+  "file": "/home/slalglel/game/projects/sword-x-staff/godot_project/assets/sprites/slime_king.png",
+  "name": "slime_king",
+  "x": 90,
+  "y": 43,
+  "w": 332,
+  "h": 359,
+  "orig_w": 512,
+  "orig_h": 512,
+  "pivot_x": 166.0,
+  "pivot_y": 179.5,
+  "crop_offset": [
+    0,
+    0
+  ],
+  "crop_size": [
+    512,
+    512
+  ]
+}

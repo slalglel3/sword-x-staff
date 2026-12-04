@@ -1,0 +1,20 @@
+{
+  "file": "/home/slalglel/game/projects/sword-x-staff/godot_project/assets/sprites/weapons/axe_iron.png",
+  "name": "axe_iron",
+  "x": 88,
+  "y": 20,
+  "w": 168,
+  "h": 342,
+  "orig_w": 344,
+  "orig_h": 384,
+  "pivot_x": 84.0,
+  "pivot_y": 171.0,
+  "crop_offset": [
+    0,
+    0
+  ],
+  "crop_size": [
+    344,
+    384
+  ]
+}

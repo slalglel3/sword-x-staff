@@ -1,0 +1,20 @@
+{
+  "file": "/home/slalglel/game/projects/sword-x-staff/godot_project/assets/sprites/weapons/wings_seraph.png",
+  "name": "wings_seraph",
+  "x": 14,
+  "y": 69,
+  "w": 318,
+  "h": 239,
+  "orig_w": 344,
+  "orig_h": 384,
+  "pivot_x": 159.0,
+  "pivot_y": 119.5,
+  "crop_offset": [
+    0,
+    0
+  ],
+  "crop_size": [
+    344,
+    384
+  ]
+}

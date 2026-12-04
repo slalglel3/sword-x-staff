@@ -1,0 +1,20 @@
+{
+  "file": "/home/slalglel/game/projects/sword-x-staff/godot_project/assets/sprites/weapons/staff_azure.png",
+  "name": "staff_azure",
+  "x": 78,
+  "y": 20,
+  "w": 187,
+  "h": 349,
+  "orig_w": 344,
+  "orig_h": 384,
+  "pivot_x": 93.5,
+  "pivot_y": 174.5,
+  "crop_offset": [
+    0,
+    0
+  ],
+  "crop_size": [
+    344,
+    384
+  ]
+}

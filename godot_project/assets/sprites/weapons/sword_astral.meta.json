@@ -1,0 +1,20 @@
+{
+  "file": "/home/slalglel/game/projects/sword-x-staff/godot_project/assets/sprites/weapons/sword_astral.png",
+  "name": "sword_astral",
+  "x": 103,
+  "y": 9,
+  "w": 130,
+  "h": 369,
+  "orig_w": 344,
+  "orig_h": 384,
+  "pivot_x": 65.0,
+  "pivot_y": 184.5,
+  "crop_offset": [
+    0,
+    0
+  ],
+  "crop_size": [
+    344,
+    384
+  ]
+}

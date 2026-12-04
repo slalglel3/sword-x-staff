@@ -10,13 +10,12 @@ signal camera_trauma(amount: float)
 signal orb_collected(shards_gained: int, gold_gained: int, exp_gained: int)
 signal sfx_cue(cue_name: String)
 
-const SLIME_MINI_GLB := preload("res://assets/models/enemies/slime_mini.glb")
-const SLIME_AMBER_GLB := preload("res://assets/models/enemies/slime_amber.glb")
-const SLIME_KING_GLB := preload("res://assets/models/enemies/slime_king.glb")
-const BOSS_GLB := preload("res://assets/models/enemies/boss_arachnid.glb")
+const SLIME_MINI_TEX := preload("res://assets/sprites/slime_mini.png")
+const SLIME_AMBER_TEX := preload("res://assets/sprites/slime_amber.png")
+const SLIME_KING_TEX := preload("res://assets/sprites/slime_king.png")
+const BOSS_TEX := preload("res://assets/sprites/boss_arachnid.png")
 
-const TOON_SHADER := preload("res://shared/shaders/toon_cel_outline.gdshader")
-const OUTLINE_SHADER := preload("res://shared/shaders/toon_outline_nextpass.gdshader")
+const SPRITE_25D_SHADER := preload("res://shaders/sprite_25d_cel.gdshader")
 const TELEGRAPH_SHADER := preload("res://shaders/ground_telegraph.gdshader")
 const VOID_SHADER := preload("res://shaders/void_pillar.gdshader")
 const CHAKRAM_SHADER := preload("res://shaders/solar_chakram.gdshader")
@@ -88,39 +87,36 @@ func _spawn_camp(camp: Dictionary) -> void:
 
 
 func _spawn_slime(pos: Vector3, stype: String, camp_ref: Dictionary) -> void:
-	var scene := SLIME_MINI_GLB
+	var tex: Texture2D = SLIME_MINI_TEX
 	var max_hp := 95.0
 	var rad := 0.72
 	var dmg := 12.0
-	var sc := 1.0
+	var quad_size := 1.45
+	var shadow_rad := 0.62
 	var sname := "초원 슬라임"
 	if stype == "amber":
-		scene = SLIME_AMBER_GLB
+		tex = SLIME_AMBER_TEX
 		max_hp = 155.0
 		dmg = 16.0
 		rad = 0.86
+		quad_size = 1.72
+		shadow_rad = 0.74
 		sname = "호박 슬라임"
 	elif stype == "king":
-		scene = SLIME_KING_GLB
+		tex = SLIME_KING_TEX
 		max_hp = 420.0
 		dmg = 24.0
 		rad = 1.35
-		sc = 1.1
+		quad_size = 2.65
+		shadow_rad = 1.15
 		sname = "황금 대왕 슬라임"
 
 	var root := Node3D.new()
 	root.position = pos
 	add_child(root)
 
-	var model := scene.instantiate() as Node3D
-	model.rotation.y = PI
-	model.scale = Vector3.ONE * sc
-	root.add_child(model)
-	var mats := _apply_cel_recursive(model, true)
-	var ap := _find_anim_player(model)
-	_loop_anims(ap)
-	if ap != null and ap.has_animation("Idle_Loop"):
-		ap.play("Idle_Loop")
+	var bb := _create_25d_billboard(tex, quad_size, shadow_rad, root)
+	var mats: Array[ShaderMaterial] = [bb["mat"]]
 
 	_enemies.append({
 		"id": _rng.randi(),
@@ -128,8 +124,10 @@ func _spawn_slime(pos: Vector3, stype: String, camp_ref: Dictionary) -> void:
 		"stype": stype,
 		"name": sname,
 		"node": root,
-		"model": model,
-		"anim": ap,
+		"model": bb["quad"],
+		"shadow": bb["shadow"],
+		"sprite_mat": bb["mat"],
+		"base_scale": bb["base_scale"],
 		"mats": mats,
 		"hp": max_hp,
 		"max_hp": max_hp,
@@ -140,6 +138,7 @@ func _spawn_slime(pos: Vector3, stype: String, camp_ref: Dictionary) -> void:
 		"atk_cd": _rng.randf_range(0.6, 1.5),
 		"hop_phase": _rng.randf_range(0.0, TAU),
 		"hit_flash": 0.0,
+		"lunge_timer": 0.0,
 		"alive": true,
 	})
 
@@ -155,15 +154,8 @@ func spawn_boss() -> void:
 	root.position = bpos
 	add_child(root)
 
-	var model := BOSS_GLB.instantiate() as Node3D
-	model.rotation.y = PI
-	model.scale = Vector3.ONE * 1.48
-	root.add_child(model)
-	var mats := _apply_cel_recursive(model, true)
-	var ap := _find_anim_player(model)
-	_loop_anims(ap)
-	if ap != null and ap.has_animation("Idle_Loop"):
-		ap.play("Idle_Loop")
+	var bb := _create_25d_billboard(BOSS_TEX, 5.4, 2.35, root)
+	var mats: Array[ShaderMaterial] = [bb["mat"]]
 
 	var scale_mult := 1.0 + float(_boss_level - 15) * 0.25
 	var boss_hp := 4800.0 * scale_mult
@@ -173,8 +165,10 @@ func spawn_boss() -> void:
 		"stype": "boss",
 		"name": "심연의 각수 거미군주 · 아라크노르 (Lv.%d)" % _boss_level,
 		"node": root,
-		"model": model,
-		"anim": ap,
+		"model": bb["quad"],
+		"shadow": bb["shadow"],
+		"sprite_mat": bb["mat"],
+		"base_scale": bb["base_scale"],
 		"mats": mats,
 		"hp": boss_hp,
 		"max_hp": boss_hp,
@@ -186,6 +180,7 @@ func spawn_boss() -> void:
 		"atk_cd": 0.45,
 		"pattern_idx": 2,
 		"hit_flash": 0.0,
+		"lunge_timer": 0.0,
 		"alive": true,
 	})
 
@@ -445,65 +440,101 @@ func _step_enemies(delta: float) -> void:
 
 
 func _step_slime_ai(e: Dictionary, node: Node3D, hpos: Vector3, dist: float, delta: float) -> void:
-	var ap: AnimationPlayer = e["anim"]
+	var quad := e["model"] as MeshInstance3D
+	var shadow := e["shadow"] as MeshInstance3D
+	var sm := e["sprite_mat"] as ShaderMaterial
+	var bs: Vector3 = e["base_scale"]
 	var home: Vector3 = e["home"]
+	var hopping := false
+
 	if dist < 11.5:
 		var dir := Vector3(hpos.x - node.position.x, 0.0, hpos.z - node.position.z)
+		if absf(dir.x) > 0.2 and sm != null:
+			sm.set_shader_parameter("flip_x", dir.x > 0.0)
 		if dir.length() > float(e["radius"]) + 0.75:
 			var step_v := dir.normalized() * 2.45 * delta
 			node.position += step_v
 			node.position.y = _world_map.get_height(node.position.x, node.position.z)
-			node.rotation.y = atan2(-dir.x, -dir.z)
-			if ap != null and ap.has_animation("Hop_Loop"):
-				ap.play("Hop_Loop")
+			hopping = true
 		else:
 			e["atk_cd"] = float(e["atk_cd"]) - delta
 			if float(e["atk_cd"]) <= 0.0:
 				e["atk_cd"] = 1.65
+				e["lunge_timer"] = 0.26
 				_damage_hero(float(e["atk_dmg"]))
 	else:
-		# Gentle idle hop near home
 		var to_home := Vector3(home.x - node.position.x, 0.0, home.z - node.position.z)
 		if to_home.length() > 1.5:
 			node.position += to_home.normalized() * 1.5 * delta
 			node.position.y = _world_map.get_height(node.position.x, node.position.z)
-		if ap != null and ap.has_animation("Idle_Loop"):
-			ap.play("Idle_Loop")
+			hopping = true
+
+	var hop_spd := 6.8 if hopping else 3.2
+	var phase := float(e["hop_phase"]) + delta * hop_spd
+	e["hop_phase"] = phase
+	var hop_arc := absf(sin(phase))
+	var lunge_t := maxf(0.0, float(e.get("lunge_timer", 0.0)) - delta)
+	e["lunge_timer"] = lunge_t
+	var lift := (hop_arc * (0.38 if hopping else 0.14)) + (sin(lunge_t * 12.0) * 0.22 if lunge_t > 0.0 else 0.0)
+	if is_instance_valid(quad):
+		quad.position.y = 0.02 + maxf(0.0, lift)
+		var squash := clampf(1.0 - (hop_arc - 0.35) * 0.22, 0.88, 1.14)
+		quad.scale = Vector3(bs.x * squash, bs.y * (2.0 - squash), 1.0)
+	if is_instance_valid(shadow):
+		var sh_sc := 1.0 - hop_arc * (0.20 if hopping else 0.08)
+		shadow.scale = Vector3(sh_sc, 1.0, sh_sc)
 
 
 func _step_boss_ai(e: Dictionary, node: Node3D, hpos: Vector3, dist: float, delta: float) -> void:
-	var ap: AnimationPlayer = e["anim"]
+	var quad := e["model"] as MeshInstance3D
+	var sm := e["sprite_mat"] as ShaderMaterial
+	var bs: Vector3 = e["base_scale"]
+	var t_sec := float(Time.get_ticks_msec()) * 0.001
+
 	if dist > 21.0:
-		if ap != null and ap.has_animation("Idle_Loop"):
-			ap.play("Idle_Loop")
+		if is_instance_valid(quad):
+			var idle_b := sin(t_sec * 2.2)
+			quad.position.y = 0.02
+			quad.scale = Vector3(bs.x * (1.0 + idle_b * 0.022), bs.y * (1.0 - idle_b * 0.022), 1.0)
 		return
 
-	# Face player smoothly
 	var to_hero := Vector3(hpos.x - node.position.x, 0.0, hpos.z - node.position.z)
-	if to_hero.length() > 0.2:
-		var target_yaw := atan2(-to_hero.x, -to_hero.z)
-		node.rotation.y = node.rotation.y + wrapf(target_yaw - node.rotation.y, -PI, PI) * clampf(delta * 4.5, 0.0, 1.0)
+	if absf(to_hero.x) > 0.35 and sm != null:
+		sm.set_shader_parameter("flip_x", to_hero.x > 0.0)
 
-	# Keep boss within sanctuary arena while gently advancing if far
+	var walking := false
 	if dist > 6.4:
 		var move_v := to_hero.normalized() * 1.9 * delta
 		var next_b := node.position + move_v
 		if Vector2(next_b.x - OpenWorldMap.BOSS_CENTER.x, next_b.z - OpenWorldMap.BOSS_CENTER.y).length() < 7.5:
 			node.position = next_b
 			node.position.y = _world_map.get_height(node.position.x, node.position.z)
-		if ap != null and ap.has_animation("Walk_Loop"):
-			ap.play("Walk_Loop")
-	elif ap != null and ap.current_animation != "Attack_Sweep":
-		ap.play("Idle_Loop")
+			walking = true
+
+	var lunge_t := maxf(0.0, float(e.get("lunge_timer", 0.0)) - delta)
+	e["lunge_timer"] = lunge_t
+	if is_instance_valid(quad):
+		if lunge_t > 0.0:
+			var p := lunge_t / 0.45
+			var rear := sin(p * PI)
+			quad.position.y = 0.02 + rear * 0.55
+			quad.scale = Vector3(bs.x * (1.0 - rear * 0.06), bs.y * (1.0 + rear * 0.16), 1.0)
+		elif walking:
+			var stomp := absf(sin(t_sec * 6.4))
+			quad.position.y = 0.02 + stomp * 0.18
+			quad.scale = Vector3(bs.x * (1.0 + stomp * 0.04), bs.y * (1.0 - stomp * 0.04), 1.0)
+		else:
+			var pulse := sin(t_sec * 2.6)
+			quad.position.y = 0.02
+			quad.scale = Vector3(bs.x * (1.0 + pulse * 0.028), bs.y * (1.0 - pulse * 0.028), 1.0)
 
 	e["atk_cd"] = float(e["atk_cd"]) - delta
 	if float(e["atk_cd"]) <= 0.0:
 		var pat := int(e["pattern_idx"]) % 3
 		e["pattern_idx"] = pat + 1
 		e["atk_cd"] = 3.2
+		e["lunge_timer"] = 0.45
 		var b_dmg := float(e["atk_dmg"])
-		if ap != null and ap.has_animation("Attack_Sweep"):
-			ap.play("Attack_Sweep")
 
 		if pat == 0:
 			# Pattern 0: Cyan Sweeping Arc Cone Telegraph (frame_09.png / 00:15!)
@@ -1032,56 +1063,42 @@ func _staff_color(mode: String) -> Color:
 			return Color(1.0, 0.28, 0.68, 1.0)
 
 
-func _apply_cel_recursive(node: Node, add_outline: bool) -> Array[ShaderMaterial]:
-	var mats: Array[ShaderMaterial] = []
-	if node is MeshInstance3D:
-		var mi := node as MeshInstance3D
-		if mi.mesh != null:
-			var is_face := mi.name.contains("FacePlate")
-			for s in range(mi.mesh.get_surface_count()):
-				var orig := mi.get_active_material(s)
-				var sm := ShaderMaterial.new()
-				sm.shader = TOON_SHADER
-				sm.set_shader_parameter("shadow_tint", Color(0.30, 0.24, 0.42, 1.0))
-				sm.set_shader_parameter("rim_strength", 0.24)
-				var is_emissive := false
-				if orig is BaseMaterial3D:
-					var bm := orig as BaseMaterial3D
-					sm.set_shader_parameter("albedo_color", bm.albedo_color)
-					if bm.albedo_texture != null:
-						sm.set_shader_parameter("albedo_tex", bm.albedo_texture)
-						sm.set_shader_parameter("use_albedo_tex", true)
-					if bm.emission_enabled and bm.emission_energy_multiplier > 0.2:
-						sm.set_shader_parameter("emission_color", bm.emission)
-						sm.set_shader_parameter("emission_strength", bm.emission_energy_multiplier)
-						is_emissive = true
-				if add_outline and not is_face and not is_emissive:
-					var om := ShaderMaterial.new()
-					om.shader = OUTLINE_SHADER
-					om.set_shader_parameter("outline_width", 0.015)
-					sm.next_pass = om
-				mi.set_surface_override_material(s, sm)
-				mats.append(sm)
-	for c in node.get_children():
-		mats.append_array(_apply_cel_recursive(c, add_outline))
-	return mats
+func _create_25d_billboard(tex: Texture2D, quad_size: float, shadow_radius: float, parent: Node3D) -> Dictionary:
+	var quad := MeshInstance3D.new()
+	var qm := QuadMesh.new()
+	qm.size = Vector2(1.0, 1.0)
+	quad.mesh = qm
+	quad.scale = Vector3(quad_size, quad_size, 1.0)
+	quad.position = Vector3(0.0, 0.02, 0.0)
+	quad.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
+	var sm := ShaderMaterial.new()
+	sm.shader = SPRITE_25D_SHADER
+	sm.set_shader_parameter("albedo_tex", tex)
+	sm.set_shader_parameter("y_pivot_offset", 0.5)
+	sm.set_shader_parameter("alpha_cutoff", 0.30)
+	sm.set_shader_parameter("hit_flash_amount", 0.0)
+	quad.material_override = sm
+	parent.add_child(quad)
 
-func _loop_anims(ap: AnimationPlayer) -> void:
-	if ap == null:
-		return
-	for lib_name in ap.get_animation_library_list():
-		var lib := ap.get_animation_library(lib_name)
-		for anim_name in lib.get_animation_list():
-			var anim := lib.get_animation(anim_name)
-			anim.loop_mode = Animation.LOOP_LINEAR if String(anim_name).to_lower().contains("loop") else Animation.LOOP_NONE
+	var shadow := MeshInstance3D.new()
+	var cyl := CylinderMesh.new()
+	cyl.top_radius = shadow_radius
+	cyl.bottom_radius = shadow_radius
+	cyl.height = 0.02
+	cyl.radial_segments = 16
+	shadow.mesh = cyl
+	var sh_mat := StandardMaterial3D.new()
+	sh_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	sh_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	sh_mat.albedo_color = Color(0.04, 0.06, 0.10, 0.48)
+	shadow.material_override = sh_mat
+	shadow.position = Vector3(0.0, 0.03, 0.0)
+	parent.add_child(shadow)
 
-
-func _find_anim_player(n: Node) -> AnimationPlayer:
-	if n is AnimationPlayer:
-		return n as AnimationPlayer
-	for c in n.get_children():
-		var f := _find_anim_player(c)
-		if f != null:
-			return f
-	return null
+	return {
+		"quad": quad,
+		"shadow": shadow,
+		"mat": sm,
+		"base_scale": Vector3(quad_size, quad_size, 1.0),
+	}

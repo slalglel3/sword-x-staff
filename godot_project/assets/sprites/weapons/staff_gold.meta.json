@@ -1,0 +1,20 @@
+{
+  "file": "/home/slalglel/game/projects/sword-x-staff/godot_project/assets/sprites/weapons/staff_gold.png",
+  "name": "staff_gold",
+  "x": 97,
+  "y": 11,
+  "w": 151,
+  "h": 363,
+  "orig_w": 344,
+  "orig_h": 384,
+  "pivot_x": 75.5,
+  "pivot_y": 181.5,
+  "crop_offset": [
+    0,
+    0
+  ],
+  "crop_size": [
+    344,
+    384
+  ]
+}

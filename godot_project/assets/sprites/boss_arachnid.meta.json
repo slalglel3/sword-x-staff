@@ -1,0 +1,20 @@
+{
+  "file": "/home/slalglel/game/projects/sword-x-staff/godot_project/assets/sprites/boss_arachnid.png",
+  "name": "boss_arachnid",
+  "x": 28,
+  "y": 20,
+  "w": 444,
+  "h": 425,
+  "orig_w": 512,
+  "orig_h": 512,
+  "pivot_x": 222.0,
+  "pivot_y": 212.5,
+  "crop_offset": [
+    0,
+    0
+  ],
+  "crop_size": [
+    512,
+    512
+  ]
+}

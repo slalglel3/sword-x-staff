@@ -1,0 +1,20 @@
+{
+  "file": "/home/slalglel/game/projects/sword-x-staff/godot_project/assets/sprites/heroine_front.png",
+  "name": "heroine_front",
+  "x": 95,
+  "y": 67,
+  "w": 681,
+  "h": 1100,
+  "orig_w": 896,
+  "orig_h": 1200,
+  "pivot_x": 340.5,
+  "pivot_y": 550.0,
+  "crop_offset": [
+    0,
+    0
+  ],
+  "crop_size": [
+    896,
+    1200
+  ]
+}
