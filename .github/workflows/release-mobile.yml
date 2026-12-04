@@ -75,7 +75,7 @@ jobs:
           test -f dist/web/index.html
           test -f dist/web/index.wasm
           test -f dist/web/index.pck
-          (cd dist/web && zip -r "$GITHUB_WORKSPACE/release-assets/sword-x-staff-web-mobile.zip" .)
+          (cd dist/web && zip -r "$GITHUB_WORKSPACE/release-assets/sword-x-staff-2.5d-web-mobile.zip" .)
 
       - name: Export & Verify Signed Android APK
         run: |
@@ -90,7 +90,7 @@ jobs:
             --min-sdk-version 24 \
             "$GITHUB_WORKSPACE/dist/android/sword-x-staff.apk"
           $APKSIGNER verify --verbose "$GITHUB_WORKSPACE/dist/android/sword-x-staff.apk"
-          cp "$GITHUB_WORKSPACE/dist/android/sword-x-staff.apk" "$GITHUB_WORKSPACE/release-assets/sword-x-staff-android.apk"
+          cp "$GITHUB_WORKSPACE/dist/android/sword-x-staff.apk" "$GITHUB_WORKSPACE/release-assets/sword-x-staff-2.5d-android.apk"
 
       - name: Upload Web Pages Artifact
         if: github.ref == 'refs/heads/main'
@@ -132,26 +132,26 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ github.ref_name }}
-          name: "칸스틴 연대기: 소드 x 스탭 ${{ github.ref_name }}"
+          name: "칸스틴 연대기: 소드 x 스탭 ${{ github.ref_name }} (2.5D Hybrid)"
           body: |
-            ## ⚔️ 칸스틴 연대기: 소드 x 스탭 (Kanstin Chronicles: Sword x Staff)
+            ## ⚔️ 칸스틴 연대기: 소드 x 스탭 — 2.5D 하이브리드 에디션 (`feat/2.5d-hybrid`)
 
-            심리스(Seamless) 3D 오픈월드 기반 실시간 액션 RPG! (모바일 브라우저 & 안드로이드 APK 지원)
+            기존 3D(`main` / `v1.0.0`) 기반의 심리스 오픈월드 지형·VFX·HUD·RPG 로직을 그대로 유지한 채, **주인공·무기/날개·슬라임·아라크노르 보스를 2D 애니메이션 셀 스프라이트 페이퍼돌(`SubViewport` + 2.5D 빌보드)** 로 전환한 2.5D 버전입니다.
 
-            ### 📱 모바일에서 플레이하는 2가지 방법
-            1. **브라우저에서 즉시 플레이 (설치 불필요 / Android·iOS·PC 공용)**:
-               - GitHub Pages: https://slalglel3.github.io/sword-x-staff/
-            2. **안드로이드 APK 직접 설치**:
-               - 아래 첨부 파일 `sword-x-staff-android.apk` 다운로드 후 설치
+            ### 📱 다운로드 및 실행 방법
+            1. **안드로이드 APK 직접 설치**:
+               - 아래 첨부 파일 `sword-x-staff-2.5d-android.apk` 다운로드 후 설치 (`arm64-v8a` 서명 APK)
+            2. **모바일/PC 웹 빌드 번들**:
+               - 아래 첨부 파일 `sword-x-staff-2.5d-web-mobile.zip` 압축 해제 후 정적 웹서버로 실행 (기존 GitHub Pages는 3D `v1.0.0` 유지)
 
-            ### ✨ 주요 특징
-            - **심리스 오픈월드**: 맵 간 점프 없이 5개 지역(여명의 숲 입구, 햇살 슬라임 초원, 수정 영혼의 숲, 고대 성소 유적, 고대 룬 결계 투기장)을 자유롭게 탐험
-            - **실시간 3D 장비 교체**: 배낭에서 무기(배틀액스·진홍/아즈라이트/황금 스탭·성좌의 룬 블레이드) 및 날개 장착 시 3D 모델 즉시 변경 + 황금 빛기둥 연출
-            - **보스 레이드 & 스킬**: 화염탄, 추적탄, 태양륜 컷인 궁극기, 거미군주 보스 전조(시안 부채꼴·4갈래 광선·보라색 암흑 번개 기둥) 및 42오브 루팅 분수
+            ### ✨ 2.5D 전환 주요 특징
+            - **2.5D 페이퍼돌 시스템**: 주인공(`heroine_front` / `heroine_back`)과 배낭에서 교체한 2D 무기(배틀액스·진홍/아즈라이트/황금 스탭·성좌의 룬 블레이드)·날개(악마/세라프 날개)가 실시간 합성되어 3D 월드에 렌더링
+            - **2.5D 몬스터 빌보드**: 초원/호박/황금 대왕 슬라임 점프 스쿼시·방향 반전 및 심연의 각수 거미군주 보스 돌진/피격 플래시 구현
+            - **망원 쿼터뷰 카메라 (`FOV 33°`)**: 원근 왜곡을 줄인 선명한 2.5D 액션 RPG 시점 및 배낭 장비 쇼케이스 전용 클로즈업 제공
           draft: false
           prerelease: false
           files: |
-            release-assets/sword-x-staff-android.apk
-            release-assets/sword-x-staff-web-mobile.zip
+            release-assets/sword-x-staff-2.5d-android.apk
+            release-assets/sword-x-staff-2.5d-web-mobile.zip
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
